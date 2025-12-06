@@ -1,0 +1,206 @@
+# Anki Vocabulary Import Tool - AI Agent Guidelines
+
+## Project Overview
+
+This is a Python CLI tool that extracts vocabulary from images using Claude's vision API and imports flashcards to Anki via AnkiConnect. The primary use case is digitizing German vocabulary sheets (e.g., from "Die Deutschprofis" textbook) into bidirectional flashcards.
+
+## Architecture
+
+### Module Responsibilities
+
+| Module | Purpose |
+|--------|---------|
+| `anki_vocab.py` | Main CLI entry point, orchestrates the workflow |
+| `config.py` | Configuration loading from files and environment |
+| `claude_extractor.py` | Claude API integration for image processing |
+| `csv_validator.py` | Parsing and validation of extracted vocabulary |
+| `anki_client.py` | AnkiConnect REST API wrapper |
+
+### Data Flow
+
+```
+Image → Claude API → CSV → Validation → AnkiConnect → Flashcards
+```
+
+## Code Style Guidelines
+
+### Python Version
+- Target Python 3.10+
+- Use type hints throughout
+- Use dataclasses for structured data
+
+### Formatting
+- Follow PEP 8
+- Use descriptive variable names
+- Document public functions with docstrings
+
+### Error Handling
+- Create specific exception classes (e.g., `AnkiConnectionError`, `APIKeyError`)
+- Provide helpful error messages with context
+- Catch specific exceptions, not bare `except:`
+
+### Example
+
+```python
+class AnkiConnectionError(Exception):
+    """Raised when unable to connect to Anki."""
+    pass
+
+def check_connection(self) -> bool:
+    """
+    Test the connection to Anki.
+    
+    Returns:
+        True if connection is successful
+    
+    Raises:
+        AnkiConnectionError: If unable to connect
+    """
+    try:
+        # implementation
+    except requests.exceptions.ConnectionError:
+        raise AnkiConnectionError(
+            "Cannot connect to Anki. Please ensure:\n"
+            "1. Anki is running\n"
+            "2. AnkiConnect add-on is installed"
+        )
+```
+
+## Testing Conventions
+
+### CRITICAL: Test Deck Naming
+
+**All test operations MUST use decks named `ankivocab-test-<something>`**
+
+This prevents any accidental modification of the user's real Anki decks. The user has important decks they don't want to lose.
+
+```python
+# Good
+@pytest.fixture
+def test_deck_name():
+    timestamp = int(time.time() * 1000)
+    return f"ankivocab-test-{timestamp}"
+
+# Bad - NEVER do this
+def test_something():
+    client.add_notes(deck_name="German::Vocabulary", ...)  # NO!
+```
+
+### Test Categories
+
+1. **Unit tests** (`test_csv_validator.py`): No external dependencies
+2. **Anki tests** (`test_anki_client.py`): Require Anki running
+3. **Integration tests** (`test_integration.py`): End-to-end with mocked Claude
+
+### Running Tests
+
+```bash
+# All tests
+pytest tests/ -v
+
+# Unit tests only (fast, no Anki needed)
+pytest tests/test_csv_validator.py -v
+
+# Integration tests (requires Anki)
+pytest tests/test_anki_client.py tests/test_integration.py -v
+```
+
+## Configuration
+
+### Priority Order
+1. CLI arguments (highest)
+2. Local config file (`./.anki_vocab.json`)
+3. Home config file (`~/.anki_vocab.json`)
+4. Environment variables (`ANTHROPIC_API_KEY`)
+5. Default values (lowest)
+
+### Required for Operation
+- Anthropic API key (for Claude)
+- Target deck name
+- Anki running with AnkiConnect
+
+## AnkiConnect Integration
+
+### API Version
+Always use version 6 in requests:
+```python
+{
+    "action": "addNotes",
+    "version": 6,
+    "params": {...}
+}
+```
+
+### Default Endpoint
+`http://localhost:8765`
+
+### Key Actions Used
+- `deckNames` - List decks
+- `modelNames` - List note types
+- `addNotes` - Batch add cards
+- `createDeck` - For testing only
+- `deleteDecks` - For test cleanup
+
+## CSV Format
+
+### Delimiter
+Semicolon (`;`) - chosen to avoid conflicts with commas in vocabulary
+
+### Escaped Semicolons
+Double semicolon (`;;`) represents a literal semicolon in content
+
+### Example
+```
+der Turm, die Türme;la tour, les tours
+Beispiel;; mit Semikolon;example; with semicolon
+```
+
+## Common Tasks
+
+### Adding a New Language
+1. Add to `SUPPORTED_LANGUAGES` in `claude_extractor.py`
+2. Optionally add language-specific examples to `_build_extraction_prompt()`
+
+### Modifying Validation Rules
+Edit `csv_validator.py`:
+- `is_suspicious_entry()` for warning conditions
+- `validate_csv()` for error conditions
+
+### Adding CLI Arguments
+1. Add to `argparse` in `anki_vocab.py`
+2. Update config defaults in `config.py` if needed
+3. Update README.md
+
+## Dependencies
+
+### Production
+- `anthropic` - Claude API client
+- `requests` - HTTP client for AnkiConnect
+
+### Development
+- `pytest` - Testing framework
+- `pytest-mock` - Mocking utilities
+
+## Debugging Tips
+
+### Check AnkiConnect
+```bash
+curl http://localhost:8765 -X POST -d '{"action": "version", "version": 6}'
+```
+
+### Test Claude Extraction
+```bash
+python anki_vocab.py image.jpg --deck "Test" --dry-run --output debug.csv
+```
+
+### Verbose Test Output
+```bash
+pytest tests/ -v -s  # -s shows print statements
+```
+
+## Security Notes
+
+- Never commit API keys
+- `.anki_vocab.json` is in `.gitignore`
+- Environment variables preferred for CI/CD
+
