@@ -44,6 +44,24 @@ pip install -r requirements.txt
 
 ## Configuration
 
+### API Key
+
+The API key can be provided in several ways (in order of priority):
+
+1. **Config file**: Set `anthropic_api_key` in your config file
+2. **Key file**: Create a file named `anthropic-api-key` containing just the key
+3. **Environment variable**: `export ANTHROPIC_API_KEY="sk-ant-..."`
+
+```bash
+# Option 1: Key file (simplest)
+echo "sk-ant-..." > anthropic-api-key
+
+# Option 2: Environment variable
+export ANTHROPIC_API_KEY="sk-ant-..."
+```
+
+### Config File
+
 Create a configuration file at `~/.anki_vocab.json` or `./.anki_vocab.json`:
 
 ```json
@@ -56,12 +74,6 @@ Create a configuration file at `~/.anki_vocab.json` or `./.anki_vocab.json`:
   "default_model": "Basic (and reversed card)",
   "anki_connect_url": "http://localhost:8765"
 }
-```
-
-Alternatively, set the API key via environment variable:
-
-```bash
-export ANTHROPIC_API_KEY="sk-ant-..."
 ```
 
 ## Usage

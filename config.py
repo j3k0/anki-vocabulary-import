@@ -4,7 +4,8 @@ Configuration handling for Anki Vocabulary Import Tool.
 Supports loading configuration from:
 1. ~/.anki_vocab.json (user home directory)
 2. ./.anki_vocab.json (current directory - takes precedence)
-3. Environment variables (ANTHROPIC_API_KEY)
+3. anthropic-api-key file (in current directory or project root)
+4. Environment variables (ANTHROPIC_API_KEY)
 """
 
 import json
@@ -66,15 +67,33 @@ class Config:
     
     def get_api_key(self) -> Optional[str]:
         """
-        Get the Anthropic API key, checking environment variable as fallback.
+        Get the Anthropic API key from various sources.
+        
+        Priority order:
+        1. Config file (anthropic_api_key field)
+        2. anthropic-api-key file in current directory
+        3. anthropic-api-key file in script directory
+        4. Environment variable (ANTHROPIC_API_KEY)
         
         Returns:
             API key string or None if not configured
         """
-        # Config file takes precedence over environment variable
+        # Config file takes highest precedence
         if self.anthropic_api_key:
             return self.anthropic_api_key
         
+        # Check for anthropic-api-key file in current directory
+        key_file = Path("anthropic-api-key")
+        if key_file.exists():
+            return key_file.read_text().strip()
+        
+        # Check for anthropic-api-key file in script directory
+        script_dir = Path(__file__).parent
+        key_file = script_dir / "anthropic-api-key"
+        if key_file.exists():
+            return key_file.read_text().strip()
+        
+        # Fall back to environment variable
         return os.environ.get("ANTHROPIC_API_KEY")
     
     def has_api_key(self) -> bool:

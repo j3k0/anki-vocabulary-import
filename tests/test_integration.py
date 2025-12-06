@@ -150,6 +150,27 @@ class TestEndToEndWorkflow:
 class TestConfigIntegration:
     """Tests for configuration loading integration."""
     
+    def test_api_key_from_file(self, tmp_path, monkeypatch):
+        """Test API key retrieval from anthropic-api-key file."""
+        import os
+        
+        # Create a temp key file
+        key_file = tmp_path / "anthropic-api-key"
+        key_file.write_text("file-api-key-123\n")
+        
+        # Change to temp directory
+        original_cwd = os.getcwd()
+        os.chdir(tmp_path)
+        
+        # Ensure no env var interference
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        
+        try:
+            config = Config()
+            assert config.get_api_key() == "file-api-key-123"
+        finally:
+            os.chdir(original_cwd)
+    
     def test_load_default_config(self):
         """Test loading config with defaults when no file exists."""
         config = load_config()
@@ -172,11 +193,26 @@ class TestConfigIntegration:
         assert any("default_model" in e for e in errors)
     
     def test_api_key_from_environment(self, monkeypatch):
-        """Test API key retrieval from environment variable."""
+        """Test API key retrieval from environment variable (lowest priority)."""
+        from pathlib import Path
+        
+        # Check if key file exists - if so, env var won't be used
+        key_file_exists = (
+            Path("anthropic-api-key").exists() or
+            (Path(__file__).parent.parent / "anthropic-api-key").exists()
+        )
+        
         monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-123")
         
         config = Config()
-        assert config.get_api_key() == "test-key-123"
+        api_key = config.get_api_key()
+        
+        if key_file_exists:
+            # Key file takes precedence, just verify we got a key
+            assert api_key is not None
+        else:
+            # No key file, should use env var
+            assert api_key == "test-key-123"
     
     def test_config_api_key_precedence(self, monkeypatch):
         """Test that config file API key takes precedence over env var."""

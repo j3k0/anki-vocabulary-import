@@ -111,8 +111,15 @@ pytest tests/test_anki_client.py tests/test_integration.py -v
 1. CLI arguments (highest)
 2. Local config file (`./.anki_vocab.json`)
 3. Home config file (`~/.anki_vocab.json`)
-4. Environment variables (`ANTHROPIC_API_KEY`)
-5. Default values (lowest)
+4. API key file (`./anthropic-api-key` or in project root)
+5. Environment variables (`ANTHROPIC_API_KEY`)
+6. Default values (lowest)
+
+### API Key Sources (Priority Order)
+1. Config file `anthropic_api_key` field
+2. `./anthropic-api-key` file in current directory
+3. `anthropic-api-key` file in project root
+4. `ANTHROPIC_API_KEY` environment variable
 
 ### Required for Operation
 - Anthropic API key (for Claude)
