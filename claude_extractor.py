@@ -342,7 +342,14 @@ Output a CSV with exactly two columns:
 
 Rules:
 1. For nouns, include the article and plural form as shown (e.g., "der Wunsch, die Wünsche" for German)
-2. For verbs, include the conjugation pattern if shown (e.g., "schenken, schenkt, hat geschenkt")
+
+2. CRITICAL - For verbs, you MUST include ALL conjugation forms shown in the image. NEVER omit any forms!
+   - German verbs typically show: Infinitiv, Präsens (3rd person), Perfekt
+   - Example: "denken, denkt, hat gedacht" - include ALL THREE forms exactly as shown
+   - Example: "fahren, fährt, ist gefahren" - include ALL THREE forms exactly as shown
+   - If the image shows "schenken, schenkt, hat geschenkt", output exactly that - do NOT simplify to just "schenken"
+   - These conjugation forms are essential for learning - students MUST memorize them
+
 3. Translate to {back_upper}, not any other language (even if the source shows translations in a different language)
 4. One vocabulary entry per line
 5. Use semicolon (;) as delimiter (to avoid conflicts with commas in text)
@@ -350,6 +357,7 @@ Rules:
 7. Do not include empty lines
 8. Escape any semicolons within the text by doubling them (;;)
 9. This will be used for flashcards - the user needs to learn vocabulary BOTH ways ({front_display} → {back_display} and {back_display} → {front_display}), so ensure translations are accurate and complete.
+10. Copy the source language text EXACTLY as it appears in the image, preserving all grammatical information.
 
 Output ONLY the CSV content, no explanations or markdown formatting.
 

@@ -138,12 +138,13 @@ def split_on_delimiter(line: str) -> Tuple[str, str]:
     raise ValueError("No delimiter found")
 
 
-def is_suspicious_entry(text: str) -> Tuple[bool, Optional[str]]:
+def is_suspicious_entry(text: str, is_front: bool = True) -> Tuple[bool, Optional[str]]:
     """
     Check if a vocabulary entry looks suspicious.
     
     Args:
         text: The text to check
+        is_front: Whether this is the front (source language) of the card
     
     Returns:
         Tuple of (is_suspicious, reason)
@@ -159,6 +160,17 @@ def is_suspicious_entry(text: str) -> Tuple[bool, Optional[str]]:
     # Only punctuation
     if all(c in ".,;:!?-_()[]{}\"'" or c.isspace() for c in text):
         return True, "contains only punctuation"
+    
+    # Check for German verbs that might be missing conjugations (front only)
+    if is_front:
+        text_lower = text.lower()
+        # If it ends with common German verb infinitive endings
+        german_verb_endings = ("en", "ern", "eln")
+        if text_lower.endswith(german_verb_endings):
+            # Check if it looks like a single verb without conjugation
+            # Verbs with conjugation typically have commas: "denken, denkt, hat gedacht"
+            if "," not in text and " " not in text:
+                return True, "German verb might be missing conjugations (Präsens/Perfekt)"
     
     return False, None
 
@@ -244,7 +256,7 @@ def validate_csv(csv_content: str, skip_empty_lines: bool = True) -> ValidationR
             continue
         
         # Check for suspicious entries (warnings only)
-        suspicious_front, reason_front = is_suspicious_entry(front)
+        suspicious_front, reason_front = is_suspicious_entry(front, is_front=True)
         if suspicious_front:
             result.issues.append(ValidationIssue(
                 line_number=line_num,
@@ -253,7 +265,7 @@ def validate_csv(csv_content: str, skip_empty_lines: bool = True) -> ValidationR
                 original_line=stripped,
             ))
         
-        suspicious_back, reason_back = is_suspicious_entry(back)
+        suspicious_back, reason_back = is_suspicious_entry(back, is_front=False)
         if suspicious_back:
             result.issues.append(ValidationIssue(
                 line_number=line_num,

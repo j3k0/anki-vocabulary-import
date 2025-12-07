@@ -114,3 +114,5 @@ def vocabulary_entries():
         ("noch nicht", "pas encore"),
     ]
 
+
+
